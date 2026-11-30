@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>פאזל חברות</title><link rel="stylesheet" href="style.css">
+<style>#board{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;max-width:760px;margin:10px auto;direction:ltr;touch-action:none;user-select:none}.p{aspect-ratio:5120/4320;border:2px solid #d8d2c4;border-radius:4px;background-size:600% 400%;cursor:grab}.p.ok{border-color:#C89B3C}.p.sel{border:4px solid #7D1C2A}.p.drag{opacity:.35}#ghost{position:fixed;pointer-events:none;z-index:9;border:3px solid #7D1C2A;border-radius:4px;background-size:600% 400%;opacity:.9;display:none}#help{display:none}#board.done{gap:0}#board.done .p{border:0;border-radius:0}#board .p{box-sizing:border-box}.cf{position:fixed;top:0;pointer-events:none;z-index:20;animation:fall linear forwards}@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(105vh) rotate(720deg)}}#win{display:none;font-size:26px;color:#7D1C2A;font-weight:bold}#net{font-size:15px}</style></head><body>
+<header id="title">פאזל חברות</header><main style="text-align:center">
+<div><button onclick="toggle('help')">הנחיות</button><button class="gold" onclick="toggle('peek')">רמז: להציץ בתמונה</button><button class="bur" onclick="shuffle()">ערבוב מחדש</button><a class="btn" href="index.html" style="background:#6b6b6b">לאתר המרכזי</a></div>
+<div id="help" class="card" style="text-align:right"><b>איך משחקים ביחד בזום</b><ol><li>כל אחת פותחת את הקישור של החדר במכשיר שלה, וכולן מזיזות חלקים בו זמנית. כולן רואות את אותו פאזל.</li><li>גוררים חלק ומשחררים על חלק אחר (או לוחצים על חלק ואז על חלק אחר): הם מתחלפים.</li><li>מי שמנחה לא נוגעת. מי שמזיזה עושה מה שאומרים לה.</li><li>כשהתמונה מושלמת מופיע הפתגם. קראו ביחד ושתפו: איך הוא קשור לחברות?</li></ol></div>
+<div id="ghost"></div><img id="peek" style="display:none;width:100%;max-width:520px;border-radius:8px"><div id="net" style="color:#5C6228"></div><div id="status" style="color:#555"></div><div id="board"></div>
+<div id="win" class="card"><div id="verse"></div><div id="src" style="font-size:18px;color:#5C6228;font-weight:normal"></div><div style="font-size:18px;font-weight:normal;color:#3A2A2A;margin-top:8px">קראו ביחד ושתפו: מתי חבר עזר לכם, או אתם עזרתם לחבר?</div></div></main>
+<script>
+const R=[["טובים השנים מן האחד כי אם יפלו האחד יקים את חברו","קהלת ד"],["קְנֵה לְךָ חָבֵר","משנה, אבות א"],["או חברותא או מיתותא","תלמוד בבלי, תענית כג"],["חבר של אמת הוא מי שעומד לצדך גם כשהאור כבה","אמרה עממית"],["טוב ללכת בדרכים אם יש לך חבר","מילים: נתן יונתן"],["כי כל אחד הוא אור קטן וכולנו אור איתן","מתוך \"באנו חושך לגרש\", שרה לוי תנאי"]];
+let n=parseInt(new URLSearchParams(location.search).get('room')||'1');if(!(n>=1&&n<=6))n=1;
+document.getElementById('title').textContent='חדר '+n+': בונים יחד את התמונה';
+const img='img/full'+n+'.jpg';document.getElementById('peek').src=img;
+const N=24,TOPIC='hani-friendpuzzle-k7q2-room'+n,URL='https://ntfy.sh/'+TOPIC;
+function toggle(id){const e=document.getElementById(id);const on=e.style.display==='block'||e.style.display==='inline';e.style.display=on?'none':(id==='peek'?'inline':'block');}
+function shuf(seed){let a=[...Array(N).keys()],s=seed*9301+49297;do{for(let i=N-1;i>0;i--){s=(s*9301+49297)%233280;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]];}}while(a.every((v,i)=>v===i));return a;}
+let log=[],slots=shuf(n),connected=false;
+function rebuild(){let seed=n,start=0;log.forEach((m,i)=>{if(m.k==='reset'){seed=m.s;start=i+1;}});slots=shuf(seed);for(let i=start;i<log.length;i++){const m=log[i];if(m.k==='swap'){const x=slots.indexOf(m.a),y=slots.indexOf(m.b);if(x>=0&&y>=0){[slots[x],slots[y]]=[slots[y],slots[x]];}}}draw();}
+function send(m){m.id=Math.random().toString(36).slice(2)+Date.now().toString(36);if(connected){fetch(URL,{method:'POST',body:JSON.stringify(m)}).catch(()=>{log.push(m);rebuild();});}else{log.push(m);rebuild();}}
+function connect(){const es=new EventSource(URL+'/sse?since=all');es.onopen=()=>{log=[];connected=true;net('מחוברות: כל מי שפותחת את הקישור הזה רואה את אותו פאזל בזמן אמת');};
+es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);log.push(m);rebuild();}catch(x){}};
+es.onerror=()=>{connected=false;net('אין חיבור כרגע, משחקים מקומית ומנסים להתחבר שוב');};}
+function net(t){document.getElementById('net').textContent=t;}
+function shuffle(){send({k:'reset',s:Math.floor(Math.random()*100000)+1});}
+let sel=null,drag=null;
+function swapSlots(i,j){if(i===j)return;send({k:'swap',a:slots[i],b:slots[j]});}
+function done(){return slots.every((v,i)=>v===i);}
+function confetti(){const cols=['#7D1C2A','#5C6228','#C89B3C','#E8B4B8','#F3D98B','#9DB08A'];for(let i=0;i<70;i++){const s=document.createElement('span');s.className='cf';const z=8+(i%4)*4;s.style.cssText='left:'+((i*37)%100)+'%;width:'+z+'px;height:'+(z*.6)+'px;background:'+cols[i%6]+';animation-duration:'+(2.2+(i%7)*.3)+'s;animation-delay:'+((i%10)*.15)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),6000);}}
+function draw(){const b=document.getElementById('board');b.innerHTML='';slots.forEach((p,i)=>{const c=p%6,r=Math.floor(p/6);const e=document.createElement('div');e.className='p'+(p===i?' ok':'')+(sel===i?' sel':'');e.dataset.i=i;e.style.backgroundImage='url('+img+')';e.style.backgroundPosition=(c*100/5)+'% '+(r*100/3)+'%';e.onpointerdown=ev=>down(ev,i,e);b.appendChild(e);});
+document.getElementById('board').className=done()?'done':'';if(done()&&!window._cf){window._cf=1;confetti();}if(!done())window._cf=0;const ok=slots.filter((v,i)=>v===i).length,d=done();document.getElementById('status').textContent=d?'כל הכבוד!':'במקום הנכון: '+ok+' מתוך '+N;const w=document.getElementById('win');w.style.display=d?'block':'none';document.getElementById('verse').textContent=R[n-1][0];document.getElementById('src').textContent=R[n-1][1];}
+const g=document.getElementById('ghost');
+function down(ev,i,e){if(done())return;ev.preventDefault();drag={i,moved:false,x:ev.clientX,y:ev.clientY};const r=e.getBoundingClientRect();g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.backgroundImage=e.style.backgroundImage;g.style.backgroundPosition=e.style.backgroundPosition;}
+addEventListener('pointermove',ev=>{if(!drag)return;if(!drag.moved&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)>8){drag.moved=true;g.style.display='block';const el=document.querySelector('#board [data-i="'+drag.i+'"]');if(el)el.classList.add('drag');}if(drag.moved){g.style.left=(ev.clientX-g.offsetWidth/2)+'px';g.style.top=(ev.clientY-g.offsetHeight/2)+'px';}});
+addEventListener('pointerup',ev=>{if(!drag)return;const d=drag;drag=null;g.style.display='none';const t=document.elementFromPoint(ev.clientX,ev.clientY);const tgt=t&&t.closest?t.closest('.p'):null;
+if(d.moved){if(tgt)swapSlots(d.i,parseInt(tgt.dataset.i));else draw();}else{if(sel===null){sel=d.i;draw();}else{const s=sel;sel=null;if(s===d.i)draw();else swapSlots(s,d.i);}}});
+draw();connect();
+</script></body></html>

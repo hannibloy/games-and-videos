@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>משחק רגשות</title>
+<style>body{font-family:Arial,sans-serif;background:#FAFAF7;color:#3A2A2A;margin:0;text-align:center}header{background:#7D1C2A;color:#FAFAF7;padding:16px;font-size:26px;border-bottom:5px solid #C89B3C}main{max-width:760px;margin:20px auto;padding:0 14px}.card{background:#F3EAD9;border-radius:16px;padding:24px;font-size:24px;margin:16px 0;border-right:8px solid #7D1C2A}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button{font-size:20px;padding:14px 6px;border:0;border-radius:12px;background:#5C6228;color:#fff;cursor:pointer}button:hover{background:#7D1C2A}.help button{background:#C89B3C;color:#3A2A2A}.msg{font-size:22px;color:#5C6228;margin:14px}.small{color:#6B605A;font-size:16px}</style></head><body>
+<header>משחק רגשות: מה אני מרגיש/ה, ומה עוזר לי?</header><main><div class="small">מצבים לדוגמה. אפשר להחליף אותם במצבים שהיועצות כתבו (בלי שמות).</div><div id="app"></div></main>
+<script>
+const situations=["חבר לא הזמין אותי ליום ההולדת שלו.","קיבלתי ציון גבוה בבחינה שהתאמצתי עליה.","מחר יש לי הצגה מול כל הכיתה.","מישהו לקח לי את המחברת בלי לשאול.","המורה שמה לב שעזרתי לחבר.","התקבלתי לקבוצה שרציתי.","הפסדתי במשחק בהפסקה.","אני לבד בהפסקה ואין עם מי לשחק."];
+const emotions=["שמחה","עצב","כעס","פחד","הפתעה","גאווה","דאגה","רוגע"];
+const helps=["לנשום עמוק שלוש פעמים","לדבר עם מישהו שאני סומך עליו","לצאת להליכה קצרה","לכתוב או לצייר מה אני מרגיש","לבקש עזרה ממבוגר","לחשוב על מה בשליטתי","לחבק או להיות עם חבר"];
+let i=0,chosen=[],helpsC=[];const app=document.getElementById('app');
+function show(){ if(i>=situations.length){app.innerHTML='<div class="card">סיימנו! הרגשות שבחרתי: '+chosen.join(', ')+'<br>מה שעוזר לי: '+helpsC.join(', ')+'</div><button onclick="i=0;chosen=[];helpsC=[];show()">עוד סבב</button>';return}
+app.innerHTML='<div class="card">'+situations[i]+'</div><div>מה אני מרגיש/ה?</div><div class="grid">'+emotions.map(e=>'<button onclick="pick(\''+e+'\')">'+e+'</button>').join('')+'</div>'}
+function pick(e){chosen.push(e);const h=[...helps].sort(()=>Math.random()-.5).slice(0,3);
+app.innerHTML='<div class="card">'+situations[i]+'</div><div class="msg">אין תשובה אחת נכונה. כל רגש מותר. בחרת: '+e+'</div><div>מה עוזר לי?</div><div class="grid help" style="grid-template-columns:repeat(3,1fr)">'+h.map(x=>'<button onclick="help(\''+x+'\')">'+x+'</button>').join('')+'</div>'}
+function help(x){helpsC.push(x);i++;show()}
+show();
+</script></body></html>
